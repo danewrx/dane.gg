@@ -13,14 +13,19 @@
 		ChevronUp,
 		Edit2,
 		Save,
-		X
+		X,
+		ImagePlus
 	} from 'lucide-svelte';
+	import UnifiedIconPicker from '$lib/admin/components/ui/UnifiedIconPicker.svelte';
+	import SkillIcon from '$lib/site/components/SkillIcon.svelte';
+	import { getIconCategories, type IconOption } from '$lib/admin/services/iconLibraryService';
+	import { skillIconFields, skillIconOption } from '$lib/admin/services/skillIconOption';
 	import ConfirmDialog from '$lib/admin/components/ui/ConfirmDialog.svelte';
+	import { resolveSkillIcon, type SkillIconFields } from '$lib/site/skillIcons';
 
-	interface Skill {
+	interface Skill extends SkillIconFields {
 		id: string;
 		name: string;
-		level: number;
 		categoryId: string;
 		displayOrder: number;
 	}
@@ -28,7 +33,6 @@
 	interface SkillCategory {
 		id: string;
 		name: string;
-		color: string;
 		displayOrder: number;
 		skills: Skill[];
 	}
@@ -45,24 +49,23 @@
 	// New category form
 	let showNewCategoryForm = $state(false);
 	let newCategoryName = $state('');
-	let newCategoryColor = $state('#6366f1');
 
 	// New skill form
 	let addingSkillToCategoryId = $state<string | null>(null);
 	let newSkillName = $state('');
-	let newSkillLevel = $state(50);
+	let newSkillIcon = $state<IconOption | null>(null);
 
 	// Editing
 	let editingCategoryId = $state<string | null>(null);
 	let editingCategoryName = $state('');
-	let editingCategoryColor = $state('');
-
-	// Preview colors
-	let previewColors = $state<Record<string, string>>({});
 
 	let editingSkillId = $state<string | null>(null);
 	let editingSkillName = $state('');
-	let editingSkillLevel = $state(50);
+	let editingSkillIcon = $state<IconOption | null>(null);
+
+	// One shared icon picker for the add and edit forms
+	let iconLibrary = $state<IconOption[]>([]);
+	let pickerTarget = $state<'new' | 'edit' | null>(null);
 
 	// Expanded categories
 	let expandedCategories = $state<Set<string>>(new Set());
@@ -72,6 +75,7 @@
 
 	onMount(async () => {
 		await loadSkills();
+		iconLibrary = (await getIconCategories('simple-icons')).flatMap((c) => c.icons);
 	});
 
 	async function loadSkills() {
@@ -117,8 +121,7 @@
 				headers: { 'Content-Type': 'application/json' },
 				credentials: 'include',
 				body: JSON.stringify({
-					name: newCategoryName.trim(),
-					color: newCategoryColor
+					name: newCategoryName.trim()
 				})
 			});
 
@@ -129,7 +132,6 @@
 
 			toast.success('Category created');
 			newCategoryName = '';
-			newCategoryColor = '#6366f1';
 			showNewCategoryForm = false;
 			await loadSkills();
 		} catch (error: any) {
@@ -152,8 +154,7 @@
 				headers: { 'Content-Type': 'application/json' },
 				credentials: 'include',
 				body: JSON.stringify({
-					name: editingCategoryName.trim(),
-					color: editingCategoryColor
+					name: editingCategoryName.trim()
 				})
 			});
 
@@ -163,8 +164,6 @@
 			}
 
 			toast.success('Category updated');
-			const { [categoryId]: _, ...rest } = previewColors;
-			previewColors = rest;
 			editingCategoryId = null;
 			await loadSkills();
 		} catch (error: any) {
@@ -217,27 +216,11 @@
 	function startEditingCategory(category: SkillCategory) {
 		editingCategoryId = category.id;
 		editingCategoryName = category.name;
-		editingCategoryColor = category.color || '#6366f1';
-		previewColors = { ...previewColors, [category.id]: category.color || '#6366f1' };
 	}
 
 	function cancelEditingCategory() {
-		if (editingCategoryId) {
-			const { [editingCategoryId]: _, ...rest } = previewColors;
-			previewColors = rest;
-		}
 		editingCategoryId = null;
 		editingCategoryName = '';
-		editingCategoryColor = '';
-	}
-
-	function updatePreviewColor(categoryId: string, color: string) {
-		previewColors = { ...previewColors, [categoryId]: color };
-		editingCategoryColor = color;
-	}
-
-	function getCategoryColor(category: SkillCategory): string {
-		return previewColors[category.id] || category.color || '#6366f1';
 	}
 
 	// Skill operations
@@ -255,7 +238,7 @@
 				credentials: 'include',
 				body: JSON.stringify({
 					name: newSkillName.trim(),
-					level: newSkillLevel,
+					...skillIconFields(newSkillIcon),
 					categoryId
 				})
 			});
@@ -267,7 +250,7 @@
 
 			toast.success('Skill added');
 			newSkillName = '';
-			newSkillLevel = 50;
+			newSkillIcon = null;
 			addingSkillToCategoryId = null;
 			await loadSkills();
 		} catch (error: any) {
@@ -291,7 +274,7 @@
 				credentials: 'include',
 				body: JSON.stringify({
 					name: editingSkillName.trim(),
-					level: editingSkillLevel
+					...skillIconFields(editingSkillIcon)
 				})
 			});
 
@@ -312,25 +295,25 @@
 	function startEditingSkill(skill: Skill) {
 		editingSkillId = skill.id;
 		editingSkillName = skill.name;
-		editingSkillLevel = skill.level;
+		editingSkillIcon = skillIconOption(skill, iconLibrary);
 	}
 
 	function cancelEditingSkill() {
 		editingSkillId = null;
 		editingSkillName = '';
-		editingSkillLevel = 50;
+		editingSkillIcon = null;
 	}
 
 	function startAddingSkill(categoryId: string) {
 		addingSkillToCategoryId = categoryId;
 		newSkillName = '';
-		newSkillLevel = 50;
+		newSkillIcon = null;
 	}
 
 	function cancelAddingSkill() {
 		addingSkillToCategoryId = null;
 		newSkillName = '';
-		newSkillLevel = 50;
+		newSkillIcon = null;
 	}
 
 	function handleDragStart(index: number) {
@@ -519,11 +502,40 @@
 	onCancel={cancelSkillsDelete}
 />
 
+{#snippet iconField(icon: IconOption | null, skillName: string, target: 'new' | 'edit')}
+	{@const preview = resolveSkillIcon({ name: skillName, ...skillIconFields(icon) })}
+	<button
+		type="button"
+		class="icon-pick-btn"
+		title="Choose icon"
+		aria-label="Choose icon"
+		onclick={() => (pickerTarget = target)}
+	>
+		{#if preview}
+			<SkillIcon icon={preview} />
+		{:else}
+			<ImagePlus size={16} />
+		{/if}
+	</button>
+	{#if icon}
+		<button
+			type="button"
+			class="icon-btn cancel"
+			title="Clear icon"
+			aria-label="Clear icon"
+			onclick={() => (target === 'new' ? (newSkillIcon = null) : (editingSkillIcon = null))}
+		>
+			<X size={14} />
+		</button>
+	{/if}
+{/snippet}
+
 <div class="skills-settings">
 	<div class="settings-description">
 		<p>
-			Manage skill categories and individual skills that appear on your About page. Each skill has a
-			proficiency level from 0-100%.
+			Manage skill categories and individual skills that appear on your About page. Each skill shows
+			as an icon. Pick one from the library, or add your own SVG (a URL or pasted code) from the
+			picker. Leave it empty to use the default for well-known tools.
 		</p>
 	</div>
 
@@ -577,13 +589,6 @@
 									bind:value={editingCategoryName}
 									placeholder="Category name"
 								/>
-								<input
-									type="color"
-									class="color-input"
-									value={editingCategoryColor}
-									oninput={(e) =>
-										updatePreviewColor(category.id, (e.target as HTMLInputElement).value)}
-								/>
 								<button
 									class="icon-btn save"
 									onclick={() => updateCategory(category.id)}
@@ -597,10 +602,6 @@
 							</div>
 						{:else}
 							<div class="category-info">
-								<div
-									class="category-color-dot"
-									style="background: {getCategoryColor(category)}"
-								></div>
 								<span class="category-name">{category.name}</span>
 								<span class="skill-count">({category.skills?.length || 0} skills)</span>
 							</div>
@@ -619,6 +620,7 @@
 						<div class="skills-list">
 							{#if category.skills && category.skills.length > 0}
 								{#each category.skills as skill, skillIndex (skill.id)}
+									{@const icon = resolveSkillIcon(skill)}
 									<div
 										class="skill-item"
 										class:dragging={draggedSkillIndex === skillIndex &&
@@ -649,18 +651,7 @@
 													bind:value={editingSkillName}
 													placeholder="Skill name"
 												/>
-												<div class="level-input-group">
-													<input
-														type="range"
-														class="level-range"
-														bind:value={editingSkillLevel}
-														min="0"
-														max="100"
-														ondragstart={(e) => e.stopPropagation()}
-														onmousedown={(e) => e.stopPropagation()}
-													/>
-													<span class="level-value">{editingSkillLevel}%</span>
-												</div>
+												{@render iconField(editingSkillIcon, editingSkillName, 'edit')}
 												<button
 													class="icon-btn save"
 													onclick={() => updateSkill(skill.id)}
@@ -674,14 +665,10 @@
 											</div>
 										{:else}
 											<div class="skill-info">
+												{#if icon}
+													<SkillIcon {icon} />
+												{/if}
 												<span class="skill-name">{skill.name}</span>
-												<div class="skill-bar-wrapper">
-													<div
-														class="skill-bar"
-														style="width: {skill.level}%; background: {getCategoryColor(category)}"
-													></div>
-												</div>
-												<span class="skill-level">{skill.level}%</span>
 											</div>
 											<div class="skill-actions">
 												<button class="icon-btn edit" onclick={() => startEditingSkill(skill)}>
@@ -709,18 +696,7 @@
 										bind:value={newSkillName}
 										placeholder="New skill name"
 									/>
-									<div class="level-input-group">
-										<input
-											type="range"
-											class="level-range"
-											bind:value={newSkillLevel}
-											min="0"
-											max="100"
-											ondragstart={(e) => e.stopPropagation()}
-											onmousedown={(e) => e.stopPropagation()}
-										/>
-										<span class="level-value">{newSkillLevel}%</span>
-									</div>
+									{@render iconField(newSkillIcon, newSkillName, 'new')}
 									<button
 										class="icon-btn save"
 										onclick={() => createSkill(category.id)}
@@ -753,7 +729,6 @@
 							bind:value={newCategoryName}
 							placeholder="Category name"
 						/>
-						<input type="color" class="color-input" bind:value={newCategoryColor} />
 					</div>
 					<div class="form-actions">
 						<button class="save-btn" onclick={createCategory} disabled={isSaving}>
@@ -782,6 +757,25 @@
 		</div>
 	{/if}
 </div>
+
+{#if pickerTarget}
+	<UnifiedIconPicker
+		selectedIcon={pickerTarget === 'new' ? newSkillIcon : editingSkillIcon}
+		onIconSelect={(icon) => {
+			if (pickerTarget === 'new') newSkillIcon = icon;
+			else editingSkillIcon = icon;
+			pickerTarget = null;
+		}}
+		onOpenChange={(open) => {
+			if (!open) pickerTarget = null;
+		}}
+		triggerless={true}
+		open={true}
+		showPreview={false}
+		library="simple-icons"
+		gridLimit={300}
+	/>
+{/if}
 
 <style>
 	.skills-settings {
@@ -895,13 +889,6 @@
 		flex: 1;
 	}
 
-	.category-color-dot {
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		flex-shrink: 0;
-	}
-
 	.category-name {
 		font-weight: 600;
 		color: var(--text-primary, #ffffff);
@@ -938,17 +925,6 @@
 	.edit-input:focus {
 		outline: none;
 		border-color: var(--accent-color, #6366f1);
-	}
-
-	.color-input {
-		width: 40px;
-		height: 36px;
-		padding: 2px;
-		border: 1px solid var(--border-color, #3a3a3a);
-		border-radius: 6px;
-		background: var(--bg-primary, #1a1a1a);
-		cursor: pointer;
-		flex-shrink: 0;
 	}
 
 	.icon-btn {
@@ -1058,32 +1034,17 @@
 		flex: 1;
 	}
 
+	.skill-info :global(.skill-icon) {
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+	}
+
 	.skill-name {
+		flex: 1;
 		min-width: min(140px, 100%);
 		color: var(--text-primary, #ffffff);
 		font-size: 14px;
-	}
-
-	.skill-bar-wrapper {
-		flex: 1;
-		height: 8px;
-		background: rgba(255, 255, 255, 0.1);
-		border-radius: 4px;
-		overflow: hidden;
-	}
-
-	.skill-bar {
-		height: 100%;
-		border-radius: 4px;
-		transition: width 0.3s ease;
-	}
-
-	.skill-level {
-		min-width: 45px;
-		text-align: right;
-		color: var(--text-secondary, #a1a1aa);
-		font-size: 13px;
-		font-weight: 500;
 	}
 
 	.skill-actions {
@@ -1105,48 +1066,29 @@
 		max-width: 200px;
 	}
 
-	.level-input-group {
-		display: flex;
+	.icon-pick-btn {
+		display: inline-flex;
 		align-items: center;
-		gap: 12px;
-		flex: 1;
-	}
-
-	.level-range {
-		flex: 1;
-		height: 8px;
-		-webkit-appearance: none;
-		appearance: none;
-		background: rgba(255, 255, 255, 0.1);
-		border-radius: 4px;
-		outline: none;
-	}
-
-	.level-range::-webkit-slider-thumb {
-		-webkit-appearance: none;
-		appearance: none;
-		width: 18px;
-		height: 18px;
-		background: var(--accent-bg, var(--accent-color, #6366f1));
-		border-radius: 50%;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		flex-shrink: 0;
+		background: var(--bg-primary, #1a1a1a);
+		border: 1px solid var(--border-color, #3a3a3a);
+		border-radius: 6px;
+		color: var(--text-primary, #ffffff);
 		cursor: pointer;
 	}
 
-	.level-range::-moz-range-thumb {
-		width: 18px;
-		height: 18px;
-		background: var(--accent-bg, var(--accent-color, #6366f1));
-		border-radius: 50%;
-		cursor: pointer;
-		border: none;
+	.icon-pick-btn :global(.skill-icon) {
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
 	}
 
-	.level-value {
-		min-width: 45px;
-		text-align: right;
-		color: var(--text-secondary, #a1a1aa);
-		font-size: 13px;
-		font-weight: 500;
+	.icon-pick-btn:hover {
+		border-color: var(--accent-color, #6366f1);
 	}
 
 	.no-skills {

@@ -5,7 +5,7 @@ import { logger } from '$lib/logger';
 export interface IconOption {
 	name: string;
 	displayName: string;
-	type: 'coreui-brand' | 'lucide' | 'svg-url' | 'svg-inline' | 'custom-text';
+	type: 'coreui-brand' | 'simple-icons' | 'lucide' | 'svg-url' | 'svg-inline' | 'custom-text';
 	iconSet?: string;
 	iconName?: string;
 	lucideComponent?: any; // For Lucide icons
@@ -324,8 +324,41 @@ async function fetchLucideIcons(): Promise<IconOption[]> {
 	}
 }
 
+export type IconLibrary = 'default' | 'simple-icons';
+
+let cachedSimpleIcons: IconOption[] | null = null;
+
+// Simple Icons:
+async function fetchSimpleIcons(): Promise<IconOption[]> {
+	if (cachedSimpleIcons) return cachedSimpleIcons;
+	try {
+		const response = await fetch('https://api.iconify.design/collection?prefix=simple-icons');
+		const data = await response.json();
+		const names: string[] = data?.uncategorized ?? [];
+		cachedSimpleIcons = names.map((iconName) => ({
+			name: `simple-icons-${iconName}`,
+			displayName: formatIconName(iconName),
+			type: 'simple-icons' as const,
+			iconSet: 'simple-icons',
+			iconName,
+			category: 'simple-icons'
+		}));
+		return cachedSimpleIcons;
+	} catch (error) {
+		logger.error('Failed to load Simple Icons:', error);
+		return [];
+	}
+}
+
 // Get icon categories dynamically
-export async function getIconCategories(): Promise<IconCategory[]> {
+export async function getIconCategories(library: IconLibrary = 'default'): Promise<IconCategory[]> {
+	if (library === 'simple-icons') {
+		return [
+			{ name: 'simple-icons', displayName: 'Simple Icons', icons: await fetchSimpleIcons() },
+			{ name: 'custom', displayName: 'Custom Options', icons: getCustomOptions() }
+		];
+	}
+
 	const [coreuiIcons, lucideIcons] = await Promise.all([
 		fetchCoreUIBrandIcons(),
 		fetchLucideIcons()
@@ -367,8 +400,8 @@ export function getCustomOptions(): IconOption[] {
 }
 
 // Get all icons flattened
-export async function getAllIcons(): Promise<IconOption[]> {
-	const categories = await getIconCategories();
+export async function getAllIcons(library: IconLibrary = 'default'): Promise<IconOption[]> {
+	const categories = await getIconCategories(library);
 	return categories.flatMap((category) => category.icons);
 }
 
@@ -380,8 +413,11 @@ export async function getIconsByCategory(categoryName: string): Promise<IconOpti
 }
 
 // Search icons by name
-export async function searchIcons(query: string): Promise<IconOption[]> {
-	const allIcons = await getAllIcons();
+export async function searchIcons(
+	query: string,
+	library: IconLibrary = 'default'
+): Promise<IconOption[]> {
+	const allIcons = await getAllIcons(library);
 	const lowercaseQuery = query.toLowerCase();
 
 	return allIcons.filter(

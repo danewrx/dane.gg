@@ -127,6 +127,13 @@
       "when": 1795562131066,
       "tag": "0018_post_thumbnail_alt",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795600000000,
+      "tag": "0019_skills_icon_not_level",
+      "breakpoints": true
     }
   ]
 }

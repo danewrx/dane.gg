@@ -319,7 +319,6 @@ export const chatNotificationSounds = websiteSchema.table('chat_notification_sou
 export const skillCategories = websiteSchema.table('skill_categories', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: varchar('name', { length: 100 }).notNull().unique(),
-	color: varchar('color', { length: 100 }),
 	displayOrder: integer('display_order').notNull().default(0),
 	createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow()
@@ -329,7 +328,12 @@ export const skillCategories = websiteSchema.table('skill_categories', {
 export const skills = websiteSchema.table('skills', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: varchar('name', { length: 100 }).notNull(),
-	level: integer('level').notNull().default(50),
+	// Same icon model as social links; all null = frontend falls back to a name lookup
+	iconType: varchar('icon_type', { length: 20 }),
+	iconName: varchar('icon_name', { length: 100 }),
+	iconText: varchar('icon_text', { length: 50 }),
+	svgUrl: varchar('svg_url', { length: 500 }),
+	svgInline: text('svg_inline'),
 	categoryId: uuid('category_id')
 		.notNull()
 		.references(() => skillCategories.id, { onDelete: 'cascade' }),

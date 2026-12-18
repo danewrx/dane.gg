@@ -6,11 +6,17 @@
 	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 	import emblaCarouselSvelte from 'embla-carousel-svelte';
 	import { marked } from 'marked';
+	import SkillIcon from '$lib/site/components/SkillIcon.svelte';
+	import { resolveSkillIcon } from '$lib/site/skillIcons';
 
 	interface Skill {
 		id: string;
 		name: string;
-		level: number;
+		iconType: string | null;
+		iconName: string | null;
+		iconText: string | null;
+		svgUrl: string | null;
+		svgInline: string | null;
 		categoryId: string;
 		displayOrder: number;
 	}
@@ -18,7 +24,6 @@
 	interface SkillCategory {
 		id: string;
 		name: string;
-		color: string;
 		displayOrder: number;
 		skills: Skill[];
 	}
@@ -37,6 +42,7 @@
 
 	let skillCategories = $state<SkillCategory[]>([]);
 	let isLoadingSkills = $state(true);
+	let openSkillId = $state<string | null>(null);
 	let certifications = $state<Certification[]>([]);
 	let isLoadingCerts = $state(true);
 	let biographyContent = $state('');
@@ -71,6 +77,44 @@
 			};
 		}
 	});
+
+	let overlayIds = $state<Record<string, false | 'left' | 'right'>>({});
+
+	function placeSkill(event: Event, id: string) {
+		const chip = event.currentTarget as HTMLElement;
+		const item = chip.closest('li');
+		const list = item?.parentElement;
+		if (!item || !list) return;
+		const top = item.getBoundingClientRect().top;
+		const rowEnd = Math.max(
+			...[...list.children]
+				.map((el) => el.getBoundingClientRect())
+				.filter((r) => Math.abs(r.top - top) < 2)
+				.map((r) => r.right)
+		);
+		// where the chip's right edge ends up once the label is fully shown
+		const box = chip.getBoundingClientRect();
+		const label = chip.querySelector('.skill-name')?.getBoundingClientRect();
+		const style = getComputedStyle(chip);
+		const grownRight =
+			(label?.right ?? box.right) +
+			parseFloat(style.paddingRight) +
+			parseFloat(style.borderRightWidth);
+		const extra = Math.max(0, grownRight - box.right) + 1;
+		const limit =
+			list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingRight);
+		// on phones always use the label
+		if (!window.matchMedia('(max-width: 768px)').matches && rowEnd + extra <= limit) {
+			overlayIds[id] = false;
+			return;
+		}
+		// open towards the side that has room
+		overlayIds[id] = grownRight + 1 <= limit ? 'right' : 'left';
+	}
+
+	function toggleSkill(id: string) {
+		openSkillId = openSkillId === id ? null : id;
+	}
 
 	async function loadSkills() {
 		try {
@@ -222,22 +266,46 @@
 		{:else if skillCategories.length > 0}
 			<div class="skills-grid">
 				{#each skillCategories as category (category.id)}
-					<div class="skill-card">
-						<h3 class="skill-category">{category.name}</h3>
-						<div class="skill-list">
-							{#each category.skills as skill (skill.id)}
-								<div class="skill-item">
-									<span class="skill-name">{skill.name}</span>
-									<div class="skill-bar">
-										<div
-											class="skill-fill"
-											style="width: {skill.level}%; background: {category.color || '#6366f1'}"
-										></div>
-									</div>
-								</div>
-							{/each}
+					{#if category.skills.length > 0}
+						<div class="skill-card">
+							<h3 class="skill-category">{category.name}</h3>
+							<ul class="skill-list">
+								{#each category.skills as skill (skill.id)}
+									{@const icon = resolveSkillIcon(skill)}
+									<li
+										class="skill-item"
+										class:has-icon={icon}
+										class:overlay={overlayIds[skill.id]}
+										class:expand-right={overlayIds[skill.id] === 'right'}
+										title={skill.name}
+									>
+										{#if icon}
+											<button
+												type="button"
+												class="skill-chip"
+												class:open={openSkillId === skill.id}
+												aria-expanded={openSkillId === skill.id}
+												onclick={() => toggleSkill(skill.id)}
+												onpointerenter={(e) => placeSkill(e, skill.id)}
+												onfocus={(e) => placeSkill(e, skill.id)}
+												onblur={() => (openSkillId = null)}
+												ontransitionend={(e) => {
+													const chip = e.currentTarget;
+													if (!chip.matches(':hover, :focus-visible, .open'))
+														overlayIds[skill.id] = false;
+												}}
+											>
+												<SkillIcon {icon} />
+												<span class="skill-name">{skill.name}</span>
+											</button>
+										{:else}
+											<span class="skill-chip"><span class="skill-name">{skill.name}</span></span>
+										{/if}
+									</li>
+								{/each}
+							</ul>
 						</div>
-					</div>
+					{/if}
 				{/each}
 			</div>
 		{:else}
@@ -371,64 +439,160 @@
 		border-top: 1px solid var(--border-color, #3a3a3a);
 	}
 
+	/* Label column is as wide as the widest heading */
 	.skills-grid {
-		columns: 2;
-		column-gap: 1.5rem;
-		column-fill: balance;
+		display: grid;
+		grid-template-columns: fit-content(40%) 1fr;
+		row-gap: 1rem;
 	}
 
 	.skill-card {
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: 10rem 1fr; /* fallback */
+		grid-template-columns: subgrid;
 		background: transparent;
 		border: 1px solid var(--border-color, #ffffff);
 		border-radius: 0;
-		padding: 1.25rem;
 		box-sizing: border-box;
-		width: 100%;
-		display: inline-block;
-		margin-bottom: 1.5rem;
-		break-inside: avoid;
-		page-break-inside: avoid;
-		vertical-align: top;
 	}
 
+	/* Label cell */
 	.skill-category {
-		font-size: calc(1 * 16 * 1em / 14);
+		display: flex;
+		min-width: 10rem;
+		align-items: center;
+		margin: 0;
+		padding: 1rem 1rem 1rem 1.25rem;
+		border-left: 3px solid var(--accent-color, var(--border-color, #3a3a3a));
+		border-right: 1px solid var(--border-color, #3a3a3a);
+		background: color-mix(in srgb, var(--accent-color, transparent) 8%, transparent);
+		/* theme fonts differ a lot in size: scale with the theme but never drop below 1.25rem */
+		font-size: max(calc(1.0625 * 16 * 1em / 14), 1.25rem);
 		font-weight: 600;
+		letter-spacing: 0.04em;
+		line-height: 1;
+		text-box: trim-both cap alphabetic;
 		color: var(--text-primary, #ffffff);
-		margin-bottom: 1rem;
+		overflow-wrap: break-word;
 	}
 
 	.skill-list {
 		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 0.5rem;
+		list-style: none;
+		margin: 0;
+		padding: 1rem 1.25rem;
+	}
+
+	.skill-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 2.75rem;
+		padding: 0 0.4rem;
+		box-sizing: border-box;
+		border: 1px solid var(--border-color, #3a3a3a);
+		color: var(--text-primary, #ffffff);
+		white-space: nowrap;
+		font: inherit;
+		background: transparent;
+	}
+
+	button.skill-chip {
+		cursor: pointer;
+	}
+
+	/* Text-only chips */
+	.skill-item:not(.has-icon) .skill-chip {
+		justify-content: center;
+		min-width: 2.75rem;
+		padding: 0 0.75rem;
+	}
+
+	.has-icon .skill-chip {
+		justify-content: flex-start;
+		max-width: 2.75rem;
+		overflow: hidden;
+		transition: max-width 0.25s ease;
+	}
+
+	.has-icon:hover .skill-chip,
+	.has-icon .skill-chip.open,
+	.has-icon .skill-chip:focus-visible {
+		max-width: 16rem;
+		border-color: var(--accent-color, var(--border-color, #3a3a3a));
+		background: var(--bg-secondary, transparent);
+	}
+
+	.has-icon:hover .skill-name,
+	.has-icon .skill-chip.open .skill-name,
+	.has-icon .skill-chip:focus-visible .skill-name {
+		color: var(--text-primary, #ffffff);
 	}
 
 	.skill-item {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
+		position: relative; /* anchors label to its own slot */
+	}
+
+	.has-icon.overlay:hover .skill-chip,
+	.has-icon.overlay .skill-chip.open,
+	.has-icon.overlay .skill-chip:focus-visible {
+		max-width: 2.75rem;
+	}
+
+	.overlay .skill-chip {
+		overflow: visible;
+		justify-content: center;
+		width: 2.75rem;
+	}
+
+	.overlay .skill-name {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 0.375rem);
+		z-index: 2;
+		padding: 0.375rem 0.625rem;
+		border: 1px solid var(--accent-color, var(--border-color, #3a3a3a));
+		background: var(--bg-secondary, var(--bg-primary, #141414));
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.15s ease;
+	}
+
+	.overlay.expand-right .skill-name {
+		right: auto;
+		left: 0;
+	}
+
+	.overlay:hover .skill-name,
+	.overlay .skill-chip.open .skill-name,
+	.overlay .skill-chip:focus-visible .skill-name {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.has-icon .skill-chip {
+			transition: none;
+		}
+	}
+
+	/* Tie into the active theme */
+	.skill-chip :global(.skill-icon) {
+		color: var(--accent-color, var(--text-primary, #ffffff));
+		width: 1.75rem;
+		height: 1.75rem;
+		flex-shrink: 0;
 	}
 
 	.skill-name {
-		width: 120px;
-		flex-shrink: 0;
-		font-size: calc(13 * 1em / 14);
+		font-size: max(calc(13 * 1em / 14), 0.9rem);
 		color: var(--text-secondary, #a1a1aa);
-	}
-
-	.skill-bar {
-		flex: 1;
-		height: 12px;
-		background: var(--bg-tertiary, #2a2a2a);
-		border-radius: 6px;
-		overflow: hidden;
-	}
-
-	.skill-fill {
-		height: 100%;
-		border-radius: 6px;
-		transition: width 0.5s ease;
+		padding-right: 0.25rem;
+		/* centre the visible letters */
+		text-box: trim-both cap alphabetic;
 	}
 
 	.skills-loading,
@@ -548,16 +712,14 @@
 
 	/* Responsive */
 	@media (max-width: 768px) {
-		.skills-grid {
-			columns: 1;
-		}
-
+		.skills-grid,
 		.skill-card {
-			margin-bottom: 1rem;
+			grid-template-columns: 1fr;
 		}
 
-		.skill-name {
-			width: 100px;
+		.skill-category {
+			border-right: 0;
+			border-bottom: 1px solid var(--border-color, #3a3a3a);
 		}
 
 		.embla__slide {

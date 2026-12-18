@@ -1542,16 +1542,10 @@ const GEOCITIES_THEME_INSERT = {
 	color: var(--geo-cyan, #7ad4e8) !important;
 	font-family: var(--global-font-family);
 	text-transform: uppercase;
-	font-size: 0.9em;
 	}
 
 	html[data-theme="geocities"] .page-content:has(.about-section) .skill-name {
 	color: var(--geo-mint, #d8f2e8) !important;
-	}
-
-	html[data-theme="geocities"] .page-content:has(.about-section) .skill-bar {
-	background: #000000 !important;
-	border: 1px ridge var(--geo-teal, #5a9a7a);
 	}
 
 	html[data-theme="geocities"] .page-content:has(.about-section) .certifications-section {
