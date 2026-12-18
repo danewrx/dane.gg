@@ -77,6 +77,10 @@ presence (game/app name, details, state, large image, elapsed time) via the publ
 the music view. Spotify/"Listening" and custom-status activities are ignored (ListenBrainz
 covers music).
 
+It also drives the ONLINE/OFFLINE status widget (idle and do-not-disturb count as online).
+If Lanyard is unreachable, or `LANYARD_USER_ID` is unset, the status falls back to the value
+stored by the `/webhooks/discord-status/update` webhook.
+
 **Setup:**
 
 1. Join the [Lanyard Discord server](https://discord.gg/lanyard) with your account (Lanyard

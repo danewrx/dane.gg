@@ -41,15 +41,28 @@ function proxiedTwitterImageUrl(url: string | null | undefined): string | null {
 
 /**
  * GET /api/widgets/discord-status
- * Get current Discord status for widgets
+ * Current Discord online/offline status; via Lanyard when LANYARD_USER_ID is set,
+ * otherwise the status stored by the webhook.
  */
 router.get('/discord-status', async (req, res) => {
 	try {
+		res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+
+		if (DiscordActivityService.isConfigured()) {
+			try {
+				return res.json(
+					await getOrSetCached('widget:discord-status-lanyard', DISCORD_WIDGET_TTL_MS, () =>
+						DiscordActivityService.getOnlineStatus()
+					)
+				);
+			} catch (error) {
+				logger.error('Lanyard status failed, falling back to stored status:', error);
+			}
+		}
+
 		const statusData = await getOrSetCached('widget:discord-status', DISCORD_WIDGET_TTL_MS, () =>
 			DiscordStatusService.getCurrentStatus()
 		);
-
-		res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
 
 		if (!statusData) {
 			return res.json({

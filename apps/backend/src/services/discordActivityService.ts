@@ -12,6 +12,11 @@ export interface DiscordActivityStatus {
 	lastUpdate: string;
 }
 
+interface LanyardUser {
+	discord_status?: string;
+	activities?: LanyardActivity[];
+}
+
 interface LanyardActivity {
 	type: number;
 	name: string;
@@ -52,17 +57,28 @@ export class DiscordActivityService {
 		};
 	}
 
-	static async getCurrentActivity(): Promise<DiscordActivityStatus> {
+	private static async fetchUser(): Promise<LanyardUser> {
 		const id = encodeURIComponent(process.env.LANYARD_USER_ID ?? '');
 		const response = await fetch(`${LANYARD_URL}/${id}`, { headers: { Accept: 'application/json' } });
 		if (!response.ok) {
 			throw new Error(`Lanyard API error: ${response.status} - ${await response.text()}`);
 		}
-		const body = (await response.json()) as { data?: { activities?: LanyardActivity[] } };
-		const found = body.data?.activities?.find((a) => SHOWN_TYPES.has(a.type));
+		return ((await response.json()) as { data?: LanyardUser }).data ?? {};
+	}
+
+	static async getCurrentActivity(): Promise<DiscordActivityStatus> {
+		const user = await this.fetchUser();
+		const found = user.activities?.find((a) => SHOWN_TYPES.has(a.type));
 		return {
 			activity: found ? this.toActivity(found) : null,
 			lastUpdate: new Date().toISOString()
 		};
+	}
+
+	/** Same 0/1 shape as the stored status: idle and do-not-disturb count as online. */
+	static async getOnlineStatus(): Promise<{ status: 0 | 1; lastUpdate: string }> {
+		const user = await this.fetchUser();
+		const online = !!user.discord_status && user.discord_status !== 'offline';
+		return { status: online ? 1 : 0, lastUpdate: new Date().toISOString() };
 	}
 }

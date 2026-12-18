@@ -68,6 +68,16 @@ describe('DiscordActivityService', () => {
 		await expect(DiscordActivityService.getCurrentActivity()).rejects.toThrow('Lanyard API error');
 	});
 
+	test.each<[string, 0 | 1]>([
+		['online', 1],
+		['idle', 1],
+		['dnd', 1],
+		['offline', 0]
+	])('getOnlineStatus maps %s to %d', async (discord_status, expected) => {
+		mockFetch({ success: true, data: { discord_status, activities: [] } });
+		expect((await DiscordActivityService.getOnlineStatus()).status).toBe(expected);
+	});
+
 	test('resolveImage handles external, app-asset and unknown keys', () => {
 		expect(DiscordActivityService.resolveImage('mp:external/abc/https/x.io/a.png')).toBe(
 			'https://media.discordapp.net/external/abc/https/x.io/a.png'
