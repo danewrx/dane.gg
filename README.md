@@ -153,7 +153,7 @@ fresh development database. Seeding clears existing data.
 | [Authentication and permissions](docs/auth-model.md) | Sessions, API keys, account roles, and route guards |
 | [Theme system](docs/theme-system.md) | Theme selection, visual settings, custom CSS, and fonts |
 | [Discord integration](docs/discord-integration.md) | Chat bridge protocol, presence webhooks, and emoji synchronization |
-| [Third-party integrations](docs/third-party-integrations.md) | Twitter/X, Last.fm, GitHub, Uptime Kuma, and ntfy configuration |
+| [Third-party integrations](docs/third-party-integrations.md) | Twitter/X, ListenBrainz, GitHub, Uptime Kuma, and ntfy configuration |
 | [Screenshots](docs/screenshots/README.md) | README images and capture guidelines |
 
 ## ⌨️ Technologies

@@ -199,7 +199,7 @@
 
 	async function fetchMusicData() {
 		try {
-			logger.info('Fetching music data from Last.fm...');
+			logger.info('Fetching music data from ListenBrainz...');
 			const response = await fetch('/api/widgets/nowplaying');
 
 			if (!response.ok) {
@@ -239,7 +239,7 @@
 					artist: 'Bladee & Yung Lean',
 					album: 'Inferno',
 					image: 'https://i.scdn.co/image/ab67616d0000b273244ae1071898d7ba2bc76d25',
-					url: 'https://www.last.fm/music/Bladee/_/Inferno',
+					url: 'https://musicbrainz.org/search?query=Bladee+Inferno&type=recording',
 					nowPlaying: false,
 					lastUpdate: new Date().toISOString()
 				};
@@ -352,7 +352,7 @@
 			</div>
 			<div class="track-details">
 				<div class="track-title">No music playing</div>
-				<div class="track-artist">Last.fm unavailable</div>
+				<div class="track-artist">ListenBrainz unavailable</div>
 				<div class="track-status">Check back later</div>
 			</div>
 		</div>
