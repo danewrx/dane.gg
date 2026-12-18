@@ -7,7 +7,7 @@ run without these integrations.
 | Integration | Powers | Configured via |
 | --- | --- | --- |
 | [Twitter/X](#twitterx) | "Recently on X" widget on the homepage | `.env` + `Admin → Configuration` |
-| [Last.fm](#lastfm) | "Recently Played" now-playing widget | `.env` only |
+| [ListenBrainz](#listenbrainz) | "Recently Played" now-playing widget | `.env` only |
 | [GitHub contributions](#github-contributions) | Contribution calendar widget | `.env` + `Admin → Configuration` |
 | [Uptime Kuma](#uptime-kuma) | Service status widget | `.env` + `Admin → Configuration` |
 | [ntfy](#ntfy-push-notifications) | Push notifications for admin logins etc. | `.env` + `Admin → Notifications` |
@@ -52,25 +52,21 @@ an unofficial client that authenticates as a *logged-in browser session* via coo
 so you can change which account is tracked without redeploying. Same pattern as
 `github_username` below.
 
-## Last.fm
+## ListenBrainz
 
 **What it does:** shows your currently-playing (or most recently played) track via the
-official Last.fm API.
+public [ListenBrainz](https://listenbrainz.org) API.
 
-**Setup:**
-
-1. Get an API key at [last.fm/api/account/create](https://www.last.fm/api/account/create)
-   (needs a Last.fm account; the key is free).
-2. Set both env vars — there's no admin-panel override for this one, unlike Twitter/GitHub.
+**Setup:** set the env var below — there's no admin-panel override for this one. No token is
+needed as long as your ListenBrainz profile is public.
 
 | Variable | Required |
 | --- | --- |
-| `LASTFM_API_KEY` | Yes |
-| `LASTFM_USERNAME` | Yes — the Last.fm username whose scrobbles to show |
+| `LISTENBRAINZ_USERNAME` | Yes — the ListenBrainz username whose listens to show |
 
-If no track is currently playing, the widget falls back to the last-played track. If Last.fm
-doesn't have artwork for a track, the service falls back to an iTunes Search API lookup for
-cover art (no credentials needed for that fallback — it's a public endpoint).
+If no track is currently playing, the widget falls back to the last-played track. Cover art
+comes from the Cover Art Archive when the listen is matched to a MusicBrainz release; otherwise
+the service falls back to an iTunes Search API lookup (public endpoint, no credentials).
 
 ## GitHub contributions
 

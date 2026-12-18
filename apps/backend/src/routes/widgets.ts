@@ -1,7 +1,7 @@
 import { logger } from '../utils/logger';
 import { Router } from 'express';
 import { DiscordStatusService } from '../services/discordStatusService';
-import { LastFmService } from '../services/lastfmService';
+import { ListenBrainzService } from '../services/listenbrainzService';
 import { TweetService } from '../services/tweetService';
 import { GitHubService } from '../services/githubService';
 import { ConfigService } from '../services/config';
@@ -10,7 +10,7 @@ import { getOrSetCached } from '../utils/shortLivedCache';
 const router = Router();
 
 const DISCORD_WIDGET_TTL_MS = 20_000;
-const LASTFM_WIDGET_TTL_MS = 15_000;
+const NOWPLAYING_WIDGET_TTL_MS = 15_000;
 const LATEST_TWEET_WIDGET_TTL_MS = 30_000;
 const GITHUB_CONTRIBUTIONS_TTL_MS = 10 * 60_000;
 
@@ -68,14 +68,14 @@ router.get('/discord-status', async (req, res) => {
 
 /**
  * GET /api/widgets/nowplaying
- * Get now playing information from Last.fm API
+ * Get now playing information from ListenBrainz API
  */
 router.get('/nowplaying', async (req, res) => {
 	try {
 		res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
 
-		if (!LastFmService.isConfigured()) {
-			// Return default data if Last.fm is not configured
+		if (!ListenBrainzService.isConfigured()) {
+			// Return default data if ListenBrainz is not configured
 			return res.json({
 				track: null,
 				artist: null,
@@ -87,12 +87,14 @@ router.get('/nowplaying', async (req, res) => {
 			});
 		}
 
-		const musicData = await getOrSetCached('widget:lastfm-nowplaying', LASTFM_WIDGET_TTL_MS, () =>
-			LastFmService.getCurrentMusicStatus()
+		const musicData = await getOrSetCached(
+			'widget:listenbrainz-nowplaying',
+			NOWPLAYING_WIDGET_TTL_MS,
+			() => ListenBrainzService.getCurrentMusicStatus()
 		);
 		res.json(musicData);
 	} catch (error) {
-		logger.error('Error fetching now playing from Last.fm:', error);
+		logger.error('Error fetching now playing from ListenBrainz:', error);
 
 		// Return default data on error
 		res.json({
