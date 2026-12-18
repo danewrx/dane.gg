@@ -17,7 +17,7 @@
 	import Chat from '$lib/site/components/Chat.svelte';
 	import ChatUserCount from '$lib/site/components/ChatUserCount.svelte';
 	import LazyWhenVisible from '$lib/site/components/LazyWhenVisible.svelte';
-	import { Radio } from 'lucide-svelte';
+	import { Radio, Activity } from 'lucide-svelte';
 	import { page } from '$app/stores';
 	import JsonLd from '$lib/site/components/seo/JsonLd.svelte';
 	import { personSchema, websiteSchema } from '$lib/site/jsonLd';
@@ -26,16 +26,22 @@
 	let { data }: { data: PageData } = $props();
 
 	let musicData: any = $state(data.musicData);
+	let activityData: any = $state(data.activityData);
+	let musicView: 'activity' | 'music' = $state('activity');
 	let tweetData: any = $state(data.tweetData);
 	let overallStatus = $state('UNKNOWN');
 	let userCount = $state(0);
 
 	$effect(() => {
 		musicData = data.musicData;
+		activityData = data.activityData;
 		tweetData = data.tweetData;
 	});
 
-	const musicHeaderText = $derived(musicData?.nowPlaying ? 'Now Playing' : 'Recently Played');
+	const showingActivity = $derived(!!activityData?.activity && musicView === 'activity');
+	const musicHeaderText = $derived(
+		showingActivity ? 'Activity' : musicData?.nowPlaying ? 'Now Playing' : 'Recently Played'
+	);
 	const tweetHeaderText = $derived('Status');
 
 	function formatDate(dateString: string): string {
@@ -91,7 +97,11 @@
 						contentPadding={true}
 					>
 						<svelte:fragment slot="header-icon">
-							{#if musicData?.nowPlaying}
+							{#if showingActivity}
+								<span class="status-icon activity" aria-hidden="true">
+									<Activity size={16} />
+								</span>
+							{:else if musicData?.nowPlaying}
 								<span class="status-icon playing" aria-hidden="true">
 									<Radio size={16} />
 								</span>
@@ -99,7 +109,7 @@
 								<div class="status-icon offline" aria-hidden="true"></div>
 							{/if}
 						</svelte:fragment>
-						<MusicWidget bind:musicData />
+						<MusicWidget bind:musicData bind:activityData bind:view={musicView} />
 					</BorderedBox>
 				</div>
 
@@ -380,6 +390,13 @@
 		height: 12px;
 		border-radius: 50%;
 		background-color: #6b7280;
+	}
+
+	/* Not .playing/.offline on purpose: themes swap those for music-specific icons. */
+	:global(.status-icon.activity) {
+		color: var(--theme-accent, #22c55e);
+		width: 16px;
+		height: 16px;
 	}
 
 	:global(.status-icon.twitter) {

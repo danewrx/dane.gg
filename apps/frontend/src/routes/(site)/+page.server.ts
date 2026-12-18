@@ -29,17 +29,19 @@ async function renderAbout(raw: unknown): Promise<string> {
 }
 
 export const load = async ({ fetch }: { fetch: typeof globalThis.fetch }) => {
-	const [musicResult, tweetResult, aboutResult, blogResult, socialResult] =
+	const [musicResult, activityResult, tweetResult, aboutResult, blogResult, socialResult] =
 		await Promise.allSettled([
 			fetch(apiFetchUrl('/api/widgets/nowplaying')),
+			fetch(apiFetchUrl('/api/widgets/discord-activity')),
 			fetch(apiFetchUrl('/api/widgets/latest-tweet')),
 			fetch(apiFetchUrl('/api/config/homepage_about_me')),
 			fetch(apiFetchUrl('/api/blog?list=1')),
 			fetch(apiFetchUrl('/api/social-links'))
 		]);
 
-	const [musicData, tweetData, about, blog, social] = await Promise.all([
+	const [musicData, activityData, tweetData, about, blog, social] = await Promise.all([
 		jsonOf<unknown>(musicResult),
+		jsonOf<unknown>(activityResult),
 		jsonOf<unknown>(tweetResult),
 		jsonOf<{ data?: { value?: string } }>(aboutResult),
 		jsonOf<{ data?: BlogListItem[] }>(blogResult),
@@ -60,6 +62,7 @@ export const load = async ({ fetch }: { fetch: typeof globalThis.fetch }) => {
 
 	return {
 		musicData,
+		activityData,
 		socialUrls,
 		tweetData,
 		aboutMeHtml: await renderAbout(about?.data?.value),
