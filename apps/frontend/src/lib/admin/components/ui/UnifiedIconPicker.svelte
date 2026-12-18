@@ -5,6 +5,7 @@
 	import {
 		getIconCategories,
 		searchIcons,
+		type IconLibrary,
 		type IconOption
 	} from '$lib/admin/services/iconLibraryService';
 	import { sanitizeSvgInlineMarkup } from '@repo/shared/utils/sanitizeSvgInline';
@@ -23,6 +24,8 @@
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
 		omitSvgInline?: boolean;
+		library?: IconLibrary;
+		gridLimit?: number;
 	}
 
 	let {
@@ -35,7 +38,9 @@
 		triggerless = false,
 		open = $bindable(false),
 		onOpenChange = () => {},
-		omitSvgInline = false
+		omitSvgInline = false,
+		library = 'default',
+		gridLimit = Infinity
 	}: Props = $props();
 
 	let isOpenInternal = $state(false);
@@ -91,7 +96,10 @@
 	let isLoading = $state(true);
 
 	let gridIcons = $derived(
-		omitSvgInline ? filteredIcons.filter((icon) => icon.type !== 'svg-inline') : filteredIcons
+		(omitSvgInline
+			? filteredIcons.filter((icon) => icon.type !== 'svg-inline')
+			: filteredIcons
+		).slice(0, gridLimit)
 	);
 
 	let svgUrlFieldInvalid = $derived(
@@ -104,7 +112,7 @@
 		(async () => {
 			try {
 				isLoading = true;
-				iconCategories = await getIconCategories();
+				iconCategories = await getIconCategories(library);
 				await updateFilteredIcons();
 			} catch (error) {
 				logger.error('Failed to load icon categories:', error);
@@ -117,7 +125,7 @@
 	// Update filtered icons on search query or category change
 	async function updateFilteredIcons() {
 		if (searchQuery.trim()) {
-			filteredIcons = await searchIcons(searchQuery);
+			filteredIcons = await searchIcons(searchQuery, library);
 		} else {
 			const categories =
 				selectedCategory === 'all'
@@ -276,7 +284,11 @@
 
 		if (icon.type === 'lucide' && icon.lucideComponent) {
 			return { type: 'lucide', component: icon.lucideComponent as ComponentType };
-		} else if (icon.type === 'coreui-brand' && icon.iconSet && icon.iconName) {
+		} else if (
+			(icon.type === 'coreui-brand' || icon.type === 'simple-icons') &&
+			icon.iconSet &&
+			icon.iconName
+		) {
 			return { type: 'iconify', icon: `${icon.iconSet}:${icon.iconName}` };
 		} else if (icon.type === 'svg-url' && icon.svgUrl) {
 			return { type: 'svg-url', url: icon.svgUrl };
@@ -346,7 +358,9 @@
 						<span class="icon-pack-small"
 							>{selectedIcon.type === 'coreui-brand'
 								? 'CoreUI'
-								: selectedIcon.type === 'lucide'
+								: selectedIcon.type === 'simple-icons'
+									? 'Simple Icons'
+									: selectedIcon.type === 'lucide'
 									? 'Lucide'
 									: selectedIcon.type === 'svg-url'
 										? 'Custom SVG URL'
@@ -483,7 +497,9 @@
 								<span class="icon-pack"
 									>{icon.type === 'coreui-brand'
 										? 'CoreUI'
-										: icon.type === 'lucide'
+										: icon.type === 'simple-icons'
+											? 'Simple Icons'
+											: icon.type === 'lucide'
 											? 'Lucide'
 											: icon.type === 'svg-url'
 												? 'Custom SVG URL'
@@ -494,6 +510,12 @@
 							</button>
 						{/each}
 					</div>
+
+					{#if filteredIcons.length > gridLimit}
+						<p class="grid-limit-hint">
+							Showing {gridLimit} of {filteredIcons.length}. Search to narrow down.
+						</p>
+					{/if}
 
 					{#if filteredIcons.length === 0}
 						<div class="no-results">
@@ -718,6 +740,13 @@
 		font-size: 14px;
 		font-weight: 500;
 		line-height: 1.2;
+	}
+
+	.grid-limit-hint {
+		margin: 8px 0 0;
+		text-align: center;
+		font-size: 12px;
+		color: var(--text-secondary, #a1a1aa);
 	}
 
 	.icon-pack-small {

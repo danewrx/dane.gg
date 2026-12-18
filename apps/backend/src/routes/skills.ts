@@ -4,6 +4,7 @@ import { db } from '../db';
 import { skillCategories, skills } from '../db/schema';
 import { eq, asc } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
+import { parseSkillIcon } from '../validation/skillPayload';
 
 const router = Router();
 
@@ -55,7 +56,7 @@ router.get('/categories', requireAuth, async (req, res) => {
 // POST create a new skill category
 router.post('/categories', requireAuth, async (req, res) => {
 	try {
-		const { name, color } = req.body;
+		const { name } = req.body;
 
 		if (!name) {
 			return res.status(400).json({
@@ -71,7 +72,6 @@ router.post('/categories', requireAuth, async (req, res) => {
 			.insert(skillCategories)
 			.values({
 				name,
-				color: color || '#6366f1',
 				displayOrder: maxOrder + 1
 			})
 			.returning();
@@ -135,14 +135,13 @@ router.put('/categories/order', requireAuth, async (req, res) => {
 router.put('/categories/:id', requireAuth, async (req, res) => {
 	try {
 		const { id } = req.params;
-		const { name, color, displayOrder } = req.body;
+		const { name, displayOrder } = req.body;
 
 		const updateData: Record<string, any> = {
 			updatedAt: new Date()
 		};
 
 		if (name !== undefined) updateData.name = name;
-		if (color !== undefined) updateData.color = color;
 		if (displayOrder !== undefined) updateData.displayOrder = displayOrder;
 
 		const [updatedCategory] = await db
@@ -234,7 +233,12 @@ router.get('/categories/:categoryId/skills', requireAuth, async (req, res) => {
 // POST create a new skill
 router.post('/skills', requireAuth, async (req, res) => {
 	try {
-		const { name, level, categoryId } = req.body;
+		const { name, categoryId } = req.body;
+
+		const icon = parseSkillIcon(req.body);
+		if ('error' in icon) {
+			return res.status(400).json({ success: false, error: icon.error });
+		}
 
 		if (!name || !categoryId) {
 			return res.status(400).json({
@@ -266,7 +270,7 @@ router.post('/skills', requireAuth, async (req, res) => {
 			.insert(skills)
 			.values({
 				name,
-				level: Math.min(100, Math.max(0, level || 50)),
+				...icon,
 				categoryId,
 				displayOrder: maxOrder + 1
 			})
@@ -324,14 +328,20 @@ router.put('/skills/order', requireAuth, async (req, res) => {
 router.put('/skills/:id', requireAuth, async (req, res) => {
 	try {
 		const { id } = req.params;
-		const { name, level, categoryId, displayOrder } = req.body;
+		const { name, categoryId, displayOrder } = req.body;
+
+		// iconType absent = leave the icon alone; null = clear it
+		const icon = req.body.iconType === undefined ? null : parseSkillIcon(req.body);
+		if (icon && 'error' in icon) {
+			return res.status(400).json({ success: false, error: icon.error });
+		}
 
 		const updateData: Record<string, any> = {
 			updatedAt: new Date()
 		};
 
 		if (name !== undefined) updateData.name = name;
-		if (level !== undefined) updateData.level = Math.min(100, Math.max(0, level));
+		if (icon) Object.assign(updateData, icon);
 		if (categoryId !== undefined) updateData.categoryId = categoryId;
 		if (displayOrder !== undefined) updateData.displayOrder = displayOrder;
 

@@ -214,7 +214,7 @@
 		{
 			id: 'skills',
 			title: 'Skills',
-			description: 'Manage skill categories and proficiency levels',
+			description: 'Manage skill categories and the tools shown in each',
 			icon: Zap,
 			color: 'from-emerald-500 to-teal-500',
 			bgColor: 'rgba(16, 185, 129, 0.1)',
