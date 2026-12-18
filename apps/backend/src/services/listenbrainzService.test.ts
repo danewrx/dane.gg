@@ -79,6 +79,33 @@ describe('ListenBrainzService.getCurrentMusicStatus', () => {
 		expect(s.nowPlaying).toBe(false);
 	});
 
+	test('searches MusicBrainz for the release when the listen is unmatched', async () => {
+		const bare = listen({
+			track_metadata: { artist_name: 'ericdoa', track_name: 'T', release_name: 'R' }
+		});
+		mockFetch((url) =>
+			url.includes('musicbrainz.org/ws/2/release')
+				? json({ releases: [{ id: 'dd40350a', score: 100 }] })
+				: json(payload(url.endsWith('playing-now') ? [bare] : []))
+		);
+		const s = await ListenBrainzService.getCurrentMusicStatus();
+		expect(s.image).toBe('https://coverartarchive.org/release/dd40350a/front-500');
+	});
+
+	test('ignores low-score MusicBrainz matches and uses iTunes', async () => {
+		const bare = listen({ track_metadata: { artist_name: 'A', track_name: 'T' } });
+		mockFetch((url) =>
+			url.includes('musicbrainz.org')
+				? json({ releases: [{ id: 'x', score: 40 }] })
+				: url.includes('itunes.apple.com')
+					? json({ results: [{ artworkUrl100: 'https://x.test/100x100bb.jpg' }] })
+					: json(payload(url.endsWith('playing-now') ? [bare] : []))
+		);
+		expect((await ListenBrainzService.getCurrentMusicStatus()).image).toBe(
+			'https://x.test/600x600bb.jpg'
+		);
+	});
+
 	test('uses the iTunes fallback when there is no release MBID', async () => {
 		const bare = listen({ track_metadata: { artist_name: 'A', track_name: 'T' } });
 		mockFetch((url) =>

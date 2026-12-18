@@ -87,6 +87,10 @@ export class ListenBrainzService {
 			album: meta.release_name || null,
 			image:
 				this.buildCoverArtUrl(meta) ??
+				(await this.searchMusicBrainzCoverArt(
+					meta.artist_name,
+					meta.release_name || meta.track_name
+				)) ??
 				(await this.fetchFallbackCoverArt(meta.artist_name, meta.track_name)),
 			url: this.buildTrackUrl(meta),
 			nowPlaying,
@@ -108,6 +112,36 @@ export class ListenBrainzService {
 			logger.error('Error getting music status from ListenBrainz:', error);
 		}
 		return emptyStatus();
+	}
+
+	/** Unmatched listens find the release by name on MusicBrainz. */
+	private static async searchMusicBrainzCoverArt(
+		artist: string,
+		release: string
+	): Promise<string | null> {
+		const esc = (v: string) => v.replaceAll(/["\\]/g, '\\$&');
+		try {
+			const url = new URL('https://musicbrainz.org/ws/2/release/');
+			url.searchParams.set('query', `release:"${esc(release)}" AND artist:"${esc(artist)}"`);
+			url.searchParams.set('fmt', 'json');
+			url.searchParams.set('limit', '1');
+
+			const response = await fetch(url.toString(), {
+				headers: {
+					Accept: 'application/json',
+					'User-Agent': 'dane.gg-nowplaying/1.0 (https://dane.gg)'
+				}
+			});
+			if (!response.ok) return null;
+
+			const data = (await response.json()) as { releases?: Array<{ id: string; score?: number }> };
+			const top = data.releases?.[0];
+			if (!top || (top.score ?? 0) < 90) return null;
+			return `https://coverartarchive.org/release/${top.id}/front-500`;
+		} catch (error) {
+			logger.warn('Cover art fallback (MusicBrainz) failed:', error);
+			return null;
+		}
 	}
 
 	/** Apple iTunes Search fallback for tracks without a MusicBrainz release */
