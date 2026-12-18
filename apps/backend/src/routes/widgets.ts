@@ -1,6 +1,7 @@
 import { logger } from '../utils/logger';
 import { Router } from 'express';
 import { DiscordStatusService } from '../services/discordStatusService';
+import { DiscordActivityService } from '../services/discordActivityService';
 import { ListenBrainzService } from '../services/listenbrainzService';
 import { TweetService } from '../services/tweetService';
 import { GitHubService } from '../services/githubService';
@@ -10,6 +11,7 @@ import { getOrSetCached } from '../utils/shortLivedCache';
 const router = Router();
 
 const DISCORD_WIDGET_TTL_MS = 20_000;
+const ACTIVITY_WIDGET_TTL_MS = 15_000;
 const NOWPLAYING_WIDGET_TTL_MS = 15_000;
 const LATEST_TWEET_WIDGET_TTL_MS = 30_000;
 const GITHUB_CONTRIBUTIONS_TTL_MS = 10 * 60_000;
@@ -63,6 +65,27 @@ router.get('/discord-status', async (req, res) => {
 	} catch (error) {
 		logger.error('Error fetching Discord status:', error);
 		res.status(500).json({ error: 'Internal server error' });
+	}
+});
+
+/**
+ * GET /api/widgets/discord-activity
+ * Current Discord rich-presence activity (via Lanyard); activity is null when none.
+ */
+router.get('/discord-activity', async (req, res) => {
+	res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+	const none = () => ({ activity: null, lastUpdate: new Date().toISOString() });
+	if (!DiscordActivityService.isConfigured()) return res.json(none());
+
+	try {
+		res.json(
+			await getOrSetCached('widget:discord-activity', ACTIVITY_WIDGET_TTL_MS, () =>
+				DiscordActivityService.getCurrentActivity()
+			)
+		);
+	} catch (error) {
+		logger.error('Error fetching Discord activity:', error);
+		res.json(none());
 	}
 });
 

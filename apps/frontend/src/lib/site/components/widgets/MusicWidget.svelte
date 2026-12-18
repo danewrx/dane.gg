@@ -3,6 +3,9 @@
 
 	import { onMount } from 'svelte';
 	import { Radio } from 'lucide-svelte';
+	import MusicViewTabs from './MusicViewTabs.svelte';
+	import DiscordActivityView from './DiscordActivityView.svelte';
+	import type { DiscordActivityData } from '$lib/site/discordActivity';
 
 	interface MusicData {
 		track: string | null;
@@ -14,7 +17,18 @@
 		lastUpdate: string;
 	}
 
-	let { musicData = $bindable() }: { musicData?: MusicData | null } = $props();
+	let {
+		musicData = $bindable(),
+		activityData = $bindable(),
+		view = $bindable('activity')
+	}: {
+		musicData?: MusicData | null;
+		activityData?: DiscordActivityData | null;
+		view?: 'activity' | 'music';
+	} = $props();
+	const activity = $derived(activityData?.activity ?? null);
+	// Without an activity there are no tabs and the music view is shown.
+	const showActivity = $derived(!!activity && view === 'activity');
 	let hasReceivedApiResponse = $state(!!musicData);
 	let isCheckingOverflow = $state(false);
 
@@ -23,6 +37,8 @@
 		if (!hasReceivedApiResponse) {
 			void fetchMusicData();
 		}
+		void fetchActivity();
+		const activityInterval = setInterval(fetchActivity, 30_000);
 
 		let fetchInterval: NodeJS.Timeout;
 		let timeUpdateInterval: NodeJS.Timeout;
@@ -72,6 +88,7 @@
 			clearInterval(fetchInterval);
 			clearInterval(timeUpdateInterval);
 			clearInterval(statusCheckInterval);
+			clearInterval(activityInterval);
 		};
 	});
 
@@ -197,6 +214,15 @@
 		};
 	});
 
+	async function fetchActivity() {
+		try {
+			const response = await fetch('/api/widgets/discord-activity');
+			if (response.ok) activityData = await response.json();
+		} catch (err) {
+			logger.error('Error fetching Discord activity:', err);
+		}
+	}
+
 	async function fetchMusicData() {
 		try {
 			logger.info('Fetching music data from ListenBrainz...');
@@ -304,71 +330,82 @@
 </script>
 
 <div class="music-widget">
-	{#if musicData && musicData.track}
-		<div class="track-info">
-			<div class="track-image">
-				{#if musicData.image}
-					<img
-						src={musicData.image}
-						alt="{musicData.artist} - {musicData.track}"
-						width={52}
-						height={52}
-						loading="lazy"
-						decoding="async"
-					/>
-				{:else}
-					<div class="no-image">
-						<span>♪</span>
-					</div>
-				{/if}
-			</div>
-
-			<div class="track-details">
-				{#if musicData.url}
-					<a href={musicData.url} target="_blank" rel="noopener noreferrer" class="track-title">
-						{musicData.track}
-					</a>
-				{:else}
-					<div class="track-title">{musicData.track}</div>
-				{/if}
-
-				<div class="track-artist">{musicData.artist || 'Unknown Artist'}</div>
-
-				<div class="track-status">
-					{#if !musicData.nowPlaying && musicData.lastUpdate}
-						<span class="last-played"
-							>Last Played: {formatTimeAgo(new Date(musicData.lastUpdate))}</span
-						>
+	<div
+		id="music-panel"
+		role={activity ? 'tabpanel' : undefined}
+		aria-labelledby={activity ? `music-tab-${view}` : undefined}
+	>
+		{#if showActivity && activity}
+			<DiscordActivityView {activity} />
+		{:else if musicData && musicData.track}
+			<div class="track-info">
+				<div class="track-image">
+					{#if musicData.image}
+						<img
+							src={musicData.image}
+							alt="{musicData.artist} - {musicData.track}"
+							width={52}
+							height={52}
+							loading="lazy"
+							decoding="async"
+						/>
+					{:else}
+						<div class="no-image">
+							<span>♪</span>
+						</div>
 					{/if}
 				</div>
-			</div>
-		</div>
-	{:else if !hasReceivedApiResponse}
-		<div class="default-placeholder">
-			<div class="track-image">
-				<div class="no-image">
-					<Radio size={20} />
+
+				<div class="track-details">
+					{#if musicData.url}
+						<a href={musicData.url} target="_blank" rel="noopener noreferrer" class="track-title">
+							{musicData.track}
+						</a>
+					{:else}
+						<div class="track-title">{musicData.track}</div>
+					{/if}
+
+					<div class="track-artist">{musicData.artist || 'Unknown Artist'}</div>
+
+					<div class="track-status">
+						{#if !musicData.nowPlaying && musicData.lastUpdate}
+							<span class="last-played"
+								>Last Played: {formatTimeAgo(new Date(musicData.lastUpdate))}</span
+							>
+						{/if}
+					</div>
 				</div>
 			</div>
-			<div class="track-details">
-				<div class="track-title">No music playing</div>
-				<div class="track-artist">ListenBrainz unavailable</div>
-				<div class="track-status">Check back later</div>
-			</div>
-		</div>
-	{:else}
-		<div class="default-placeholder">
-			<div class="track-image">
-				<div class="no-image">
-					<Radio size={20} />
+		{:else if !hasReceivedApiResponse}
+			<div class="default-placeholder">
+				<div class="track-image">
+					<div class="no-image">
+						<Radio size={20} />
+					</div>
+				</div>
+				<div class="track-details">
+					<div class="track-title">No music playing</div>
+					<div class="track-artist">ListenBrainz unavailable</div>
+					<div class="track-status">Check back later</div>
 				</div>
 			</div>
-			<div class="track-details">
-				<div class="track-title">No recent tracks</div>
-				<div class="track-artist">No music data available</div>
-				<div class="track-status">Check back later</div>
+		{:else}
+			<div class="default-placeholder">
+				<div class="track-image">
+					<div class="no-image">
+						<Radio size={20} />
+					</div>
+				</div>
+				<div class="track-details">
+					<div class="track-title">No recent tracks</div>
+					<div class="track-artist">No music data available</div>
+					<div class="track-status">Check back later</div>
+				</div>
 			</div>
-		</div>
+		{/if}
+	</div>
+	{#if activity}
+		<div class="tabs-row"><MusicViewTabs bind:view /></div>
 	{/if}
 </div>
 
@@ -413,6 +450,13 @@
 		margin-top: 0;
 		margin-bottom: 0;
 		padding: 14px 0 12px;
+		position: relative;
+	}
+
+	.tabs-row {
+		display: flex;
+		justify-content: center;
+		margin-top: -2px;
 	}
 
 	.default-placeholder {

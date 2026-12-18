@@ -57,6 +57,29 @@ const CYBERPUNK_NEON_THEME_INSERT = {
 .card, .surface {
   box-shadow: 0 0 15px rgba(0, 212, 255, 0.15), inset 0 0 30px rgba(0, 212, 255, 0.03);
 }
+
+/* Activity / Listening switch — neon outline (no box-shadow: the music widget disables it) */
+html[data-theme="cyberpunk-neon"] .music-widget .music-view-pill {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #00ffff;
+  border-radius: 0;
+  filter: drop-shadow(0 0 4px rgba(0, 255, 255, 0.6));
+}
+
+html[data-theme="cyberpunk-neon"] .music-widget .music-view-btn {
+  border-radius: 0;
+  color: #00d4ff;
+  opacity: 0.55;
+}
+
+html[data-theme="cyberpunk-neon"] .music-widget .music-view-btn.active {
+  background: rgba(255, 0, 128, 0.18);
+  border-color: #ff0080;
+  color: #ff0080;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(255, 0, 128, 0.8));
+}
 `,
 	displayOrder: 1
 } satisfies InferInsertModel<typeof themes>;
@@ -260,6 +283,64 @@ const WINDOWS_XP_BLISS_THEME_INSERT = {
 
 .home-content .bordered-box.music-widget .status-icon.playing svg {
   display: none !important;
+}
+
+.home-content .bordered-box.music-widget .status-icon.activity {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  color: transparent !important;
+  background: url('/assets/themes/windows-xp/misc/activity.png') no-repeat center / contain;
+  image-rendering: auto;
+}
+
+.home-content .bordered-box.music-widget .status-icon.activity svg {
+  display: none !important;
+}
+
+/* Activity / Listening switch — menu bar under the title bar */
+.home-content .bordered-box.music-widget .activity-view {
+  min-height: 70px; /* match the music view's height in this theme's fonts */
+}
+
+.home-content .bordered-box.music-widget .tabs-row {
+  order: -1;
+  justify-content: flex-start;
+  margin: -14px -12px 4px;
+  padding: 0 0 2px;
+  border-bottom: 1px solid #aca899;
+}
+
+.home-content .bordered-box.music-widget .music-view-pill {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn {
+  width: auto;
+  height: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 0;
+  color: #000000;
+  opacity: 1;
+  font-size: 12px;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn svg {
+  display: none;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn .music-view-label {
+  display: inline;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn.active {
+  background: #316ac5;
+  color: #ffffff;
 }
 
 /* Character Map — match Luna widget chrome */
@@ -535,6 +616,64 @@ const WINDOWS_95_THEME_INSERT = {
 
 .home-content .bordered-box.music-widget .status-icon.playing svg {
   display: none !important;
+}
+
+.home-content .bordered-box.music-widget .status-icon.activity {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  color: transparent !important;
+  background: url('/assets/themes/windows-95/misc/activity.png') no-repeat center / contain;
+  image-rendering: auto;
+}
+
+.home-content .bordered-box.music-widget .status-icon.activity svg {
+  display: none !important;
+}
+
+/* Activity / Listening switch — menu bar under the title bar (Win95) */
+.home-content .bordered-box.music-widget .activity-view {
+  min-height: 64px; /* match the music view's height in this theme's fonts */
+}
+
+.home-content .bordered-box.music-widget .tabs-row {
+  order: -1;
+  justify-content: flex-start;
+  margin: -14px -12px 4px;
+  padding: 0 0 2px;
+  border-bottom: 1px solid #808080;
+}
+
+.home-content .bordered-box.music-widget .music-view-pill {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn {
+  width: auto;
+  height: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 0;
+  color: #000000;
+  opacity: 1;
+  font-size: 12px;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn svg {
+  display: none;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn .music-view-label {
+  display: inline;
+}
+
+.home-content .bordered-box.music-widget .music-view-btn.active {
+  background: #000080;
+  color: #ffffff;
 }
 
 /* Character Map — classic Win95 chrome */
@@ -1914,6 +2053,75 @@ const GEOCITIES_THEME_INSERT = {
 	display: none !important;
 	}
 
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .status-icon.activity {
+  width: 24px;
+  height: 17px;
+  min-width: 24px;
+  color: transparent !important;
+  background: url('/assets/themes/geocities/misc/activity.gif') no-repeat center / contain;
+  image-rendering: pixelated;
+  mix-blend-mode: lighten;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .status-icon.activity svg {
+  display: none !important;
+}
+
+/* Activity / Listening switch — hand-coded 90s hyperlinks */
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-pill {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  align-items: center;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-btn {
+  width: auto;
+  height: auto;
+  padding: 0 6px;
+  color: #b57bff;
+  opacity: 1;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-btn svg {
+  display: none;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-btn .music-view-label {
+  display: inline;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-btn + .music-view-btn {
+  border-left: 1px solid #b57bff;
+}
+
+html[data-theme="geocities"] .home-content .bordered-box.music-widget .music-view-btn.active {
+  color: #4da3ff;
+  animation: geo-view-blink 1s steps(2, jump-none) infinite;
+}
+
+/* NEW! badge on the Activity link */
+html[data-theme="geocities"] .home-content .bordered-box.music-widget #music-tab-activity::after {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  height: 18px;
+  margin-left: 4px;
+  background: url('/assets/themes/geocities/misc/new.gif') no-repeat center / contain;
+  image-rendering: pixelated;
+  mix-blend-mode: lighten;
+}
+
+@keyframes geo-view-blink {
+  50% {
+    color: #ffee00;
+  }
+}
+
 	html[data-theme="geocities"] .home-content .bordered-box.tweet-widget .bordered-box-header {
 	--geo-widget-header-gif: url('/assets/themes/geocities/misc/widget-status.gif');
 	--geo-widget-header-gif-width: 58px;
@@ -3268,6 +3476,30 @@ html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .sta
   display: none !important;
 }
 
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.activity {
+  display: inline-flex;
+  width: 1.15em;
+  height: 1em;
+  min-width: 1.15em;
+  color: transparent !important;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.activity svg {
+  display: none !important;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.activity::after {
+  content: '>_';
+  font-family: var(--global-font-family, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  line-height: 1;
+  color: #39ff14;
+  text-shadow:
+    0 0 6px rgba(57, 255, 20, 0.8),
+    0 0 12px rgba(0, 255, 65, 0.45);
+  animation: matrix-terminal-aud-pulse 2s ease-in-out infinite;
+}
+
 html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.playing::after {
   content: '▶';
   font-family: var(--global-font-family, 'JetBrains Mono', monospace);
@@ -3296,8 +3528,75 @@ html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .sta
   }
 }
 
+/* Activity / Listening switch — shell prompt: $ activity | listening */
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .tabs-row {
+  justify-content: flex-start;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-pill {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  align-items: center;
+  font-family: var(--global-font-family, 'JetBrains Mono', monospace);
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-pill::before {
+  content: '$';
+  margin-right: 6px;
+  color: #008f11;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn {
+  width: auto;
+  height: auto;
+  padding: 0;
+  color: #008f11;
+  opacity: 1;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn svg {
+  display: none;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn .music-view-label {
+  display: inline;
+  text-transform: lowercase;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn + .music-view-btn::before {
+  content: '|';
+  margin: 0 8px;
+  color: #008f11;
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn.active {
+  color: #39ff14;
+  text-shadow:
+    0 0 6px rgba(57, 255, 20, 0.8),
+    0 0 12px rgba(0, 255, 65, 0.45);
+}
+
+html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn.active .music-view-label::after {
+  content: '█';
+  margin-left: 4px;
+  animation: matrix-view-cursor 1s steps(1) infinite;
+}
+
+@keyframes matrix-view-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.playing::after {
+  html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.playing::after,
+  html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .status-icon.activity::after,
+  html[data-theme="matrix-terminal"] .home-content .bordered-box.music-widget .music-view-btn.active .music-view-label::after {
     animation: none;
   }
 }
@@ -3601,13 +3900,63 @@ const LETS_ALL_LOVE_LAIN_THEME_INSERT = {
 	content: none;
 	}
 
+	/* Activity / Listening switch — numbered layers: 01 activity · 02 listening */
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .tabs-row {
+	justify-content: flex-start;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-pill {
+	gap: 4px 12px;
+	flex-wrap: wrap;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-family: var(--global-font-family, monospace);
+	counter-reset: lain-layer;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-btn {
+	width: auto;
+	height: auto;
+	padding: 0;
+	color: #6e454c;
+	opacity: 1;
+	font-size: 12px;
+	font-family: inherit;
+	letter-spacing: 0.04em;
+	counter-increment: lain-layer;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-btn svg {
+	display: none;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-btn .music-view-label {
+	display: inline;
+	text-transform: lowercase;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-btn::before {
+	content: 'layer 0' counter(lain-layer);
+	margin-right: 6px;
+	color: var(--lain-pink, #e8829e);
+	opacity: 0.7;
+	}
+
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .music-view-btn.active {
+	color: var(--lain-wired, #33e870);
+	text-shadow: 0 0 8px rgba(51, 232, 112, 0.55);
+	}
+
 	/* Wired green = connected; pink-gray = idle */
 	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.offline {
 	background-color: #6e454c !important;
 	box-shadow: 0 0 6px rgba(110, 69, 76, 0.5);
 	}
 
-	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.playing {
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.playing,
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.activity {
 	color: var(--lain-wired, #33e870) !important;
 	filter: drop-shadow(0 0 8px rgba(51, 232, 112, 0.55));
 	animation: lain-wired-pulse 2s ease-in-out infinite !important;
@@ -3658,7 +4007,8 @@ const LETS_ALL_LOVE_LAIN_THEME_INSERT = {
 	  animation: none;
 	}
 
-	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.playing {
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.playing,
+	html[data-theme="lets-all-love-lain"] .home-content .bordered-box.music-widget .status-icon.activity {
 	  animation: none !important;
 	}
 	}

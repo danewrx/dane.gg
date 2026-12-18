@@ -8,6 +8,7 @@ run without these integrations.
 | --- | --- | --- |
 | [Twitter/X](#twitterx) | "Recently on X" widget on the homepage | `.env` + `Admin → Configuration` |
 | [ListenBrainz](#listenbrainz) | "Recently Played" now-playing widget | `.env` only |
+| [Lanyard](#lanyard-discord-activity) | "Activity" tab in the music widget | `.env` only |
 | [GitHub contributions](#github-contributions) | Contribution calendar widget | `.env` + `Admin → Configuration` |
 | [Uptime Kuma](#uptime-kuma) | Service status widget | `.env` + `Admin → Configuration` |
 | [ntfy](#ntfy-push-notifications) | Push notifications for admin logins etc. | `.env` + `Admin → Notifications` |
@@ -67,6 +68,25 @@ needed as long as your ListenBrainz profile is public.
 If no track is currently playing, the widget falls back to the last-played track. Cover art
 comes from the Cover Art Archive when the listen is matched to a MusicBrainz release; otherwise
 the service falls back to an iTunes Search API lookup (public endpoint, no credentials).
+
+## Lanyard (Discord activity)
+
+**What it does:** adds an "Activity" tab to the music widget showing your Discord rich
+presence (game/app name, details, state, large image, elapsed time) via the public
+[Lanyard](https://github.com/Phineas/lanyard) REST API. With no activity the widget shows only
+the music view. Spotify/"Listening" and custom-status activities are ignored (ListenBrainz
+covers music).
+
+**Setup:**
+
+1. Join the [Lanyard Discord server](https://discord.gg/lanyard) with your account (Lanyard
+   only tracks users in that server). Enable *Settings → Activity Settings → Share your
+   activity* in Discord.
+2. Set the env var below. No token is needed.
+
+| Variable | Required |
+| --- | --- |
+| `LANYARD_USER_ID` | Yes — your numeric Discord user ID (Developer Mode → right-click yourself → Copy User ID) |
 
 ## GitHub contributions
 
