@@ -34,6 +34,16 @@
 	.svg-icon :global(svg) {
 		width: 100%;
 		height: 100%;
+		fill: currentColor; /* pasted SVGs without a fill would otherwise render black */
+	}
+
+	/* pasted SVGs often hard-code a colour: follow the theme instead (fill="none" stays) */
+	.svg-icon :global(svg [fill]:not([fill='none'])) {
+		fill: currentColor;
+	}
+
+	.svg-icon :global(svg [stroke]:not([stroke='none'])) {
+		stroke: currentColor;
 	}
 
 	.text-icon {
