@@ -42,7 +42,6 @@
 
 	let skillCategories = $state<SkillCategory[]>([]);
 	let isLoadingSkills = $state(true);
-	let openSkillId = $state<string | null>(null);
 	let certifications = $state<Certification[]>([]);
 	let isLoadingCerts = $state(true);
 	let biographyContent = $state('');
@@ -77,44 +76,6 @@
 			};
 		}
 	});
-
-	let overlayIds = $state<Record<string, false | 'left' | 'right'>>({});
-
-	function placeSkill(event: Event, id: string) {
-		const chip = event.currentTarget as HTMLElement;
-		const item = chip.closest('li');
-		const list = item?.parentElement;
-		if (!item || !list) return;
-		const top = item.getBoundingClientRect().top;
-		const rowEnd = Math.max(
-			...[...list.children]
-				.map((el) => el.getBoundingClientRect())
-				.filter((r) => Math.abs(r.top - top) < 2)
-				.map((r) => r.right)
-		);
-		// where the chip's right edge ends up once the label is fully shown
-		const box = chip.getBoundingClientRect();
-		const label = chip.querySelector('.skill-name')?.getBoundingClientRect();
-		const style = getComputedStyle(chip);
-		const grownRight =
-			(label?.right ?? box.right) +
-			parseFloat(style.paddingRight) +
-			parseFloat(style.borderRightWidth);
-		const extra = Math.max(0, grownRight - box.right) + 1;
-		const limit =
-			list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingRight);
-		// on phones always use the label
-		if (!window.matchMedia('(max-width: 768px)').matches && rowEnd + extra <= limit) {
-			overlayIds[id] = false;
-			return;
-		}
-		// open towards the side that has room
-		overlayIds[id] = grownRight + 1 <= limit ? 'right' : 'left';
-	}
-
-	function toggleSkill(id: string) {
-		openSkillId = openSkillId === id ? null : id;
-	}
 
 	async function loadSkills() {
 		try {
@@ -272,29 +233,9 @@
 							<ul class="skill-list">
 								{#each category.skills as skill (skill.id)}
 									{@const icon = resolveSkillIcon(skill)}
-									<li
-										class="skill-item"
-										class:has-icon={icon}
-										class:overlay={overlayIds[skill.id]}
-										class:expand-right={overlayIds[skill.id] === 'right'}
-										title={skill.name}
-									>
+									<li class="skill-item" class:has-icon={icon} title={skill.name}>
 										{#if icon}
-											<button
-												type="button"
-												class="skill-chip"
-												class:open={openSkillId === skill.id}
-												aria-expanded={openSkillId === skill.id}
-												onclick={() => toggleSkill(skill.id)}
-												onpointerenter={(e) => placeSkill(e, skill.id)}
-												onfocus={(e) => placeSkill(e, skill.id)}
-												onblur={() => (openSkillId = null)}
-												ontransitionend={(e) => {
-													const chip = e.currentTarget;
-													if (!chip.matches(':hover, :focus-visible, .open'))
-														overlayIds[skill.id] = false;
-												}}
-											>
+											<button type="button" class="skill-chip">
 												<SkillIcon {icon} />
 												<span class="skill-name">{skill.name}</span>
 											</button>
@@ -514,68 +455,36 @@
 
 	.has-icon .skill-chip {
 		justify-content: flex-start;
-		max-width: 2.75rem;
-		overflow: hidden;
-		transition: max-width 0.25s ease;
-	}
-
-	.has-icon:hover .skill-chip,
-	.has-icon .skill-chip.open,
-	.has-icon .skill-chip:focus-visible {
-		max-width: 16rem;
-		border-color: var(--accent-color, var(--border-color, #3a3a3a));
-		background: var(--bg-secondary, transparent);
-	}
-
-	.has-icon:hover .skill-name,
-	.has-icon .skill-chip.open .skill-name,
-	.has-icon .skill-chip:focus-visible .skill-name {
-		color: var(--text-primary, #ffffff);
 	}
 
 	.skill-item {
-		position: relative; /* anchors label to its own slot */
+		position: relative;
 	}
 
-	.has-icon.overlay:hover .skill-chip,
-	.has-icon.overlay .skill-chip.open,
-	.has-icon.overlay .skill-chip:focus-visible {
-		max-width: 2.75rem;
-	}
-
-	.overlay .skill-chip {
-		overflow: visible;
-		justify-content: center;
-		width: 2.75rem;
-	}
-
-	.overlay .skill-name {
-		position: absolute;
-		right: 0;
-		bottom: calc(100% + 0.375rem);
-		z-index: 2;
-		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--accent-color, var(--border-color, #3a3a3a));
-		background: var(--bg-secondary, var(--bg-primary, #141414));
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 0.15s ease;
-	}
-
-	.overlay.expand-right .skill-name {
-		right: auto;
-		left: 0;
-	}
-
-	.overlay:hover .skill-name,
-	.overlay .skill-chip.open .skill-name,
-	.overlay .skill-chip:focus-visible .skill-name {
-		opacity: 1;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
+	/* Phones: icon only, name in a small tooltip */
+	@media (max-width: 768px) {
 		.has-icon .skill-chip {
-			transition: none;
+			justify-content: center;
+			width: 2.75rem;
+		}
+
+		.has-icon .skill-name {
+			position: absolute;
+			left: 0;
+			bottom: calc(100% + 0.375rem);
+			z-index: 2;
+			padding: 0.375rem 0.625rem;
+			border: 1px solid var(--accent-color, var(--border-color, #3a3a3a));
+			background: var(--bg-secondary, var(--bg-primary, #141414));
+			color: var(--text-primary, #ffffff);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.15s ease;
+		}
+
+		.has-icon .skill-chip:hover .skill-name,
+		.has-icon .skill-chip:focus .skill-name {
+			opacity: 1;
 		}
 	}
 
