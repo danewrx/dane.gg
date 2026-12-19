@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatElapsed } from './discordActivity';
+import { activityVerb, formatElapsed } from './discordActivity';
 
 const now = 1771414109000;
 
@@ -14,5 +14,17 @@ describe('formatElapsed', () => {
 	});
 	it('clamps a start time in the future', () => {
 		expect(formatElapsed(now + 60_000, now)).toBe('just started');
+	});
+});
+
+describe('activityVerb', () => {
+	it('maps activity types and defaults to Playing', () => {
+		expect([0, 1, 3, 5, 99].map(activityVerb)).toEqual([
+			'Playing',
+			'Streaming',
+			'Watching',
+			'Competing in',
+			'Playing'
+		]);
 	});
 });

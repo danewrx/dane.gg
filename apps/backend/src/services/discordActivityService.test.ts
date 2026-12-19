@@ -49,6 +49,7 @@ describe('DiscordActivityService', () => {
 		const { activity } = await DiscordActivityService.getCurrentActivity();
 		expect(calls[0]).toBe('https://api.lanyard.rest/v1/users/123456789012345678');
 		expect(activity).toEqual({
+			type: 0,
 			name: 'Counter-Strike 2',
 			details: 'Competitive',
 			state: 'Dust II',
@@ -56,6 +57,23 @@ describe('DiscordActivityService', () => {
 			imageText: 'Dust II',
 			startedAt: 1771414109000
 		});
+	});
+
+	test('falls back to the application icon when the game has no rich-presence image', async () => {
+		const detected = { type: 0, name: 'Black Mesa', application_id: '451540911172747284' };
+		calls = [];
+		globalThis.fetch = mock(async (input: RequestInfo | URL) => {
+			calls.push(String(input));
+			const body = String(input).includes('lanyard')
+				? lanyard([detected])
+				: { id: '451540911172747284', icon: 'abc123' };
+			return new Response(JSON.stringify(body));
+		}) as unknown as typeof fetch;
+		const { activity } = await DiscordActivityService.getCurrentActivity();
+		expect(activity?.image).toBe(
+			'https://cdn.discordapp.com/app-icons/451540911172747284/abc123.png'
+		);
+		expect(calls[1]).toBe('https://discord.com/api/v10/applications/451540911172747284/rpc');
 	});
 
 	test('returns null activity when only music / custom status is present', async () => {

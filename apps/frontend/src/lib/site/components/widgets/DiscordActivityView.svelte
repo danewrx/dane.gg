@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Gamepad2 } from 'lucide-svelte';
-	import { formatElapsed, type DiscordActivity } from '$lib/site/discordActivity';
+	import { activityVerb, formatElapsed, type DiscordActivity } from '$lib/site/discordActivity';
 
 	let { activity }: { activity: DiscordActivity } = $props();
 	let now = $state(Date.now());
@@ -30,6 +30,7 @@
 		{/if}
 	</div>
 	<div class="details">
+		<div class="verb">{activityVerb(activity.type)}</div>
 		<div class="title-row">
 			<span class="name">{activity.name}</span>
 			{#if elapsed}<span class="elapsed">{elapsed}</span>{/if}
@@ -80,6 +81,12 @@
 	}
 	.title-row .elapsed {
 		flex-shrink: 0;
+	}
+	.verb {
+		font-size: calc(11 * 1em / 14);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--theme-text-muted, var(--text-muted, #999999));
 	}
 	.name,
 	.line,

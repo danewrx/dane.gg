@@ -1,4 +1,5 @@
 export interface DiscordActivity {
+	type: number;
 	name: string;
 	details: string | null;
 	state: string | null;
@@ -11,6 +12,15 @@ export interface DiscordActivityData {
 	activity: DiscordActivity | null;
 	lastUpdate: string;
 }
+
+const ACTIVITY_VERBS: Record<number, string> = {
+	0: 'Playing',
+	1: 'Streaming',
+	3: 'Watching',
+	5: 'Competing in'
+};
+
+export const activityVerb = (type: number): string => ACTIVITY_VERBS[type] ?? 'Playing';
 
 /** "for 45m" / "for 2h 5m"; null when no start time. */
 export function formatElapsed(startedAt: number | null, now: number = Date.now()): string | null {
